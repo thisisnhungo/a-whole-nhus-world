@@ -810,7 +810,7 @@
       <button class="section-action" onclick="showPage('reviews')">All reviews →</button>
     </div>
     <div class="reviews-grid" id="home-grid">
-      <p style="color:var(--muted);font-size:0.82rem">Loading reviews…</p>
+      <p style="color:var(--muted);font-size:0.82rem;grid-column:1/-1">Loading reviews from Substack…</p>
     </div>
   </section>
 
@@ -987,35 +987,141 @@ function saveKey() {
 /* ══════════════════════════════════
    RSS / REVIEWS
 ══════════════════════════════════ */
-const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent('https://nhungo.substack.com/feed')}&count=30`;
+
+// ── HARDCODED REVIEWS ──────────────────────────────────────────────
+// These are loaded instantly — no network needed — so the AI always
+// has content to work with. Add new reviews here as you publish them.
+const SEED_REVIEWS = [
+  {
+    title: 'Theatre Review: CHECKPOINT: 30 Years of Border Crossings',
+    link: 'https://nhungo.substack.com/p/theatre-review-border-crossings',
+    date: '2 December 2025',
+    categories: ['Drama', 'Fringe', 'Cultural'],
+    excerpt: 'A celebration of three decades of cross-cultural storytelling, blending student ensembles with seasoned performers in an evening full of honest energy.',
+    fullText: 'Michael Walling, Artistic Director of Border Crossings, guided the audience through three decades of the company\'s storytelling. The programme brought together both student ensembles and seasoned performers, creating a blend of perspectives that felt honest and full of energy. One of the standout moments was the new short play Bravely Fights the Queen, a revisiting of two central characters from the beloved Bravely Fought the Queen, first staged in 1996. It follows two sisters who meet again after thirty years, fall back into familiar bickering, and uncover uncomfortable truths about themselves in the process. As the evening unfolded, it became clear that Border Crossings was not just celebrating its history but showing how its past continues to spark new ideas.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: interview at Riverside Studios',
+    link: 'https://nhungo.substack.com/p/theatre-review-interview-at-riverside',
+    date: '30 August 2025',
+    categories: ['Drama', 'Two-Hander', 'Contemporary'],
+    excerpt: 'A slick, polished two-hander set in New York — stunning design and sharp direction, though the performances leave you wanting more.',
+    fullText: 'I was genuinely impressed by the polish of Interview. Compared with another recent two-hander I saw, Barcelona, this production stood out for its highly polished set design, sharp direction and close attention to costume. The staging instantly transported me to New York, where the play is set. The presentation and marketing were already enough to capture my attention, even before I realised the piece was adapted from a film by Dutch director Theo Van Gogh. Recasting Katya as an influencer-turned-film star and using a live camera and projector on stage gave the play a distinctly contemporary feel. However the performances left the audience asking for more.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: The Diana Mixtape at HERE at Outernet',
+    link: 'https://nhungo.substack.com/p/theatre-review-the-diana-mixtape',
+    date: '4 August 2025',
+    categories: ['Drag', 'Musical', 'Comedy'],
+    excerpt: 'A bold, pop-filled drag extravaganza celebrating Princess Diana — big cast, fun concept, but missing the polish to truly shine.',
+    fullText: 'I went in expecting something close to West End quality, but this was a different kind of production. The choreography lacked polish at times, and some of the drag performers struggled with the vocals. Unexpectedly, it was Lucinda Lawrence as Queen Camilla who delivered the most consistent and compelling performance. The booming backing track often drowned out the live vocals. This wasn\'t really a musical in the traditional sense — it was a drag extravaganza starring Courtney Act, Rosé, Divina De Campo, Kitty Scott-Claus and Priyanka. Compared to a similar production like Priscilla the Party, The Diana Mixtape felt underwhelming. Rating: 3.5 stars.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: Diamonds and Dust at Emerald Theatre',
+    link: 'https://nhungo.substack.com/p/diamonds-and-dust-review',
+    date: '20 July 2025',
+    categories: ['Burlesque', 'Cabaret', 'Dining Experience'],
+    excerpt: 'A glamorous evening combining dinner and burlesque — Dita Von Teese is utterly magnetic, though the dining experience had some bumps.',
+    fullText: 'As both a food enthusiast and a theatre lover, this was my first time combining the two experiences. Dita Von Teese has a vintage aesthetic, magnetic presence and undeniable charisma that resonates with younger audiences. The moment she steps into the spotlight, any critique fades away. She is, quite simply, the queen of the evening and well worth the ticket price alone. That said, those expecting extended stage time from Von Teese may be slightly disappointed — Diamond & Dust is actually carried by Faye Tozer in the role of Miss Kitty Leroy. For £165 per person, guests receive a three-course meal ahead of the performance. The dining experience had some issues, but overall a refreshing and glamorous evening.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: Dick. at Riverside Studios',
+    link: 'https://nhungo.substack.com/p/theatre-review-dick-at-riverside',
+    date: '25 June 2025',
+    categories: ['Drama', 'Contemporary', 'Youth'],
+    excerpt: 'A 150-minute two-act play about youth and quarter-life crises — Act One is witty, Act Two shifts unexpectedly into darker territory.',
+    fullText: 'Dick is a story about five friends on Noah\'s 26th birthday, exploring youth and the quarter-life crisis. As someone approaching 25 myself, I found the focus on this particular age quite fascinating. In Act One, the scene between Bailey, Ruby and Noah stood out as a highlight — Bailey\'s calm delivery made you think about boundaries in relationships. Then came Act Two, which felt like a completely different show. The mood shifted from witty and chaotic to something far heavier. The silent scene between Ruby and River was beautifully done. It\'s worth noting the production ran for 150 minutes, and the second act\'s sudden shift didn\'t quite earn that extra length.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: Our Cosmic Dust at Park Theatre',
+    link: 'https://nhungo.substack.com/p/theatre-review-our-cosmic-dust-at',
+    date: '16 June 2025',
+    categories: ['Drama', 'Japanese', 'Family', 'Puppetry'],
+    excerpt: 'A tender, ambitious Japanese production with stunning LED visuals and puppetry — a heartfelt story of a boy searching for his father among the stars.',
+    fullText: 'Our Cosmic Dust tells the story of Shotaro, a young boy who runs across the stars in search of his deceased father. His mother, Usami, follows after him, encountering various members of the town along the way. The use of LED lighting and puppetry was highly creative, and Hiroki Berrecloth truly became one with Shotaro, delivering a heartfelt performance. West End has been flooded with Japanese productions recently, especially Studio Ghibli ones like My Neighbour Totoro and Spirited Away. I was curious to see how Our Cosmic Dust would compare in a smaller venue with more experimental staging. A tender, ambitious show with stunning visuals.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: Miss Myrtle\'s Garden at Bush Theatre',
+    link: 'https://nhungo.substack.com/p/theatre-review-miss-myrtles-garden',
+    date: '7 June 2025',
+    categories: ['Drama', 'Comedy', 'Caribbean', 'Community'],
+    excerpt: 'A joyful, witty play about an elderly Jamaican woman whose dementia makes her an unreliable narrator — the Bush Theatre\'s 360-degree staging is a delight.',
+    fullText: 'Miss Myrtle\'s Garden centres on an elderly, first-generation Jamaican woman who invites the audience into her world. Due to her dementia, we soon realise she is not the most reliable narrator. The striking set design and futuristic lighting set the tone beautifully. The Bush Theatre\'s innovative 360-degree layout means there is no bad seat in the house. Miss Myrtle — 80 years old, razor-sharp, and full of wit — declares "Being difficult is better than being easy." Each character earns the audience\'s empathy. The story never feels stretched or underdeveloped, and some questions are left deliberately unanswered, as Miss Myrtle says: "Sometimes the past is painful. Not everyone wants to live there."',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: Red Peppers / Aged in Wood at Tabard Theatre',
+    link: 'https://nhungo.substack.com/p/theatre-review-red-peppers-aged-in',
+    date: '6 June 2025',
+    categories: ['Comedy', 'Pub Theatre', 'Double Bill'],
+    excerpt: 'Two backstage comedies at a charming pub theatre — Red Peppers by Noël Coward and the world premiere of Aged in Wood make for a light-hearted evening.',
+    fullText: 'This was my first time at a pub theatre, and it was a fascinating experience. The Tabard Theatre feels more polished and refined than most. Two backstage comedies — Red Peppers by Noël Coward and Aged in Wood by Cian Griffin — explore how little has changed in a hundred years when it comes to ego and offstage drama. Act One features Red Peppers, a short play about a second-rate music hall double act. The second half, Aged in Wood, was easier to follow, set in the modern day. Jessica Martin\'s performance was the highlight of the evening. Like her character, she carried the entire show. It felt like a shame that such a commanding performance was confined to a small venue.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: Marriage Material at Lyric Hammersmith',
+    link: 'https://nhungo.substack.com/p/theatre-review-marriage-material',
+    date: '12 June 2025',
+    categories: ['Drama', 'Cultural', 'Family', 'South Asian'],
+    excerpt: 'A powerful multigenerational drama about a Sikh family in Wolverhampton — themes of racism and sisterhood handled with real care.',
+    fullText: 'Themes of racism and aggression are handled thoughtfully throughout Marriage Material. A protest scene highlights hostility towards the Sikh community in the 1980s, while a more contemporary shoplifting incident shows that this tension still lingers in present-day Wolverhampton. The relationship between the sisters is especially powerful on stage. Anoushka Deshmukh as Surinder and Kiran Landa as Kamaljit deliver performances that capture both the closeness of their bond and the heartbreak of their separation. You can feel the weight of everything they have shared and lost. Still, some parts of the story feel underdeveloped once the drama picks up.',
+    image: null,
+  },
+  {
+    title: 'Theatre Review: The Empire Strips Back at Riverside Studios',
+    link: 'https://nhungo.substack.com/p/theatre-talk-2-the-empire-strips',
+    date: '7 May 2025',
+    categories: ['Burlesque', 'Comedy', 'Immersive', 'Date Night'],
+    excerpt: 'Darth Vader in fishnets and stormtroopers doing synchronised striptease — a cheeky, hilarious Star Wars burlesque that works even if you\'ve never seen the films.',
+    fullText: 'The Empire Strips Back is a loving and cheeky tribute that reimagines the galaxy far, far away through a hilarious immersive burlesque lens, packed with comedy, dance and jaw-dropping production. Originating in Australia, it is a Star Wars burlesque show. I\'m not big on sci-fi and I\'m ashamed to say I haven\'t managed to watch a single Star Wars film. That said, I do love a good burlesque show. Imagine Darth Vader in fishnets and stormtroopers doing synchronised striptease, and you\'re only halfway there. I was definitely not disappointed. The theatre is situated right opposite Hammersmith Bridge, and I enjoyed a brief moment of sunset before the show. An ideal date night.',
+    image: null,
+  },
+];
 
 async function loadReviews() {
+  // Always load hardcoded reviews instantly — AI always has data
+  allReviews = SEED_REVIEWS;
+  renderHome();
+  renderAll();
+  renderHero();
+  const el = document.getElementById('stat-count');
+  if (el) el.textContent = allReviews.length;
+  document.getElementById('review-count').textContent = `${allReviews.length} reviews`;
+
+  // Then silently try RSS to pick up any newer posts
   try {
-    const res  = await fetch(RSS_PROXY);
-    const data = await res.json();
-    if (data.status !== 'ok') throw new Error('feed error');
-
-    allReviews = data.items.map(item => ({
-      title:      item.title,
-      link:       item.link,
-      date:       new Date(item.pubDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
-      excerpt:    stripHtml(item.description).slice(0, 160) + '…',
-      fullText:   stripHtml(item.description).slice(0, 900),
-      image:      extractImg(item.description),
-      categories: item.categories || [],
-    }));
-
-    renderHome();
-    renderAll();
-    renderHero();
-    const el = document.getElementById('stat-count');
-    if (el) el.textContent = allReviews.length;
-    document.getElementById('review-count').textContent = `${allReviews.length} reviews`;
-  } catch(e) {
-    const msg = '<p style="color:var(--muted);font-size:0.82rem">Unable to load reviews. <a href="https://nhungo.substack.com" style="color:var(--rust)">Read on Substack →</a></p>';
-    document.getElementById('home-grid').innerHTML = msg;
-    document.getElementById('all-grid').innerHTML  = msg;
-  }
+    const proxy = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent('https://nhungo.substack.com/feed')}&count=30`;
+    const res   = await fetch(proxy);
+    const data  = await res.json();
+    if (data.status === 'ok' && data.items?.length) {
+      const existing = new Set(allReviews.map(r => r.link));
+      const newer = data.items
+        .filter(item => !existing.has(item.link))
+        .map(item => ({
+          title:      item.title,
+          link:       item.link,
+          date:       new Date(item.pubDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+          excerpt:    stripHtml(item.description).slice(0, 160) + '…',
+          fullText:   stripHtml(item.description).slice(0, 900),
+          image:      extractImg(item.description),
+          categories: item.categories || [],
+        }));
+      if (newer.length) {
+        allReviews = [...newer, ...allReviews];
+        renderHome();
+        renderAll();
+        renderHero();
+        if (el) el.textContent = allReviews.length;
+        document.getElementById('review-count').textContent = `${allReviews.length} reviews`;
+      }
+    }
+  } catch(e) { /* RSS failed silently — hardcoded reviews still show */ }
 }
 
 function stripHtml(html) {
@@ -1103,7 +1209,12 @@ async function getRecommendations() {
   // Guard: no reviews loaded yet
   if (!allReviews.length) {
     document.getElementById('rec-results').innerHTML = `
-      <div class="loader"><p style="color:var(--muted);font-size:0.82rem">Reviews still loading — please try again in a moment.</p></div>`;
+      <div class="results-empty">
+        <div class="results-empty-glyph">!</div>
+        <h3>Reviews not loaded yet</h3>
+        <p>The platform couldn't fetch your Substack reviews. This is usually a network issue — try refreshing the page. If it persists, your reviews may be loading slowly.</p>
+        <button onclick="loadReviews().then(() => { if(allReviews.length) getRecommendations() })" style="margin-top:1.5rem;padding:0.6rem 1.25rem;background:var(--ink);color:var(--paper);border:none;cursor:pointer;font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;">Retry Loading Reviews</button>
+      </div>`;
     return;
   }
 
